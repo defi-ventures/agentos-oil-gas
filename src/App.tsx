@@ -126,6 +126,7 @@ const AgentSpecPanel: React.FC<{ agent: AgentStatus }> = ({ agent }) => {
 // Main Layout component
 const AgentOSDashboard: React.FC = () => {
   const {
+    devMode, setDevMode, dbLogs, clearDbLogs,
     documents, alerts, agents, wells, lossRuns, scadaData, chatHistory, esgHistory,
     setAlerts, setWells, setLossRuns, setScadaData, addChatMessage, runAgent, resolveAlert,
     currentTheme, setCurrentTheme
@@ -329,6 +330,49 @@ const AgentOSDashboard: React.FC = () => {
               <Shield className="h-3 w-3 text-indigo-400 shrink-0" />
               <span>Auth Role: RigSupervisor</span>
             </div>
+          </div>
+
+          {/* Dev Mode toggle & Mock connectors panel */}
+          <div className="p-4 border-t border-slate-850 bg-slate-950/30 space-y-3 shrink-0">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Database className="h-3.5 w-3.5 text-indigo-400" />
+                <span className="text-xs font-bold text-slate-300 font-mono">Dev DB Env</span>
+              </div>
+              <button
+                onClick={() => setDevMode(!devMode)}
+                className={"relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none " + (
+                  devMode ? "bg-indigo-600" : "bg-slate-800"
+                )}
+              >
+                <span
+                  className={"pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out " + (
+                    devMode ? "translate-x-4" : "translate-x-0"
+                  )}
+                />
+              </button>
+            </div>
+            {devMode && (
+              <div className="text-[9px] bg-slate-950 border border-slate-850 p-2 rounded-lg font-mono text-slate-400 space-y-1 animate-pulse">
+                <span className="block font-bold text-indigo-400 text-[8px] uppercase tracking-wider">MOCK CONNECTION STATUS</span>
+                <div className="flex items-center justify-between">
+                  <span>OSIsoft PI (SCADA):</span>
+                  <span className="text-emerald-400 font-bold">CONNECTED</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>SAP / Oracle (ERP):</span>
+                  <span className="text-emerald-400 font-bold">ACTIVE</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Sentinel-2 API:</span>
+                  <span className="text-emerald-400 font-bold">CONNECTED</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>pgvector DB:</span>
+                  <span className="text-emerald-400 font-bold">STABLE</span>
+                </div>
+              </div>
+            )}
           </div>
 
         </aside>
@@ -620,6 +664,52 @@ const AgentOSDashboard: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Dev Database SQL Transaction Logs Stream */}
+                {devMode && (
+                  <div className="bg-slate-900 border border-indigo-950 rounded-3xl p-5 space-y-3.5 shadow-lg shadow-indigo-950/5">
+                    <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-indigo-500 animate-pulse"></span>
+                        <h3 className="font-bold text-white text-sm">Dev DB - Live SQL Transaction Stream</h3>
+                      </div>
+                      <button
+                        onClick={clearDbLogs}
+                        className="text-[10px] bg-slate-950 hover:bg-slate-800 text-slate-400 px-2.5 py-1 rounded font-mono border border-slate-850 hover:text-white transition-colors"
+                      >
+                        CLEAR TRANSACTION BUFFER
+                      </button>
+                    </div>
+                    <div className="bg-slate-950 rounded-2xl border border-slate-850 p-4 h-48 overflow-y-auto font-mono text-[10.5px] leading-relaxed flex flex-col-reverse divide-y divide-slate-900/50">
+                      {dbLogs.length > 0 ? (
+                        dbLogs.map((log, idx) => (
+                          <div key={idx} className="py-2 flex items-start gap-4">
+                            <span className="text-slate-500 shrink-0 select-none">[{log.timestamp}]</span>
+                            <span className={"shrink-0 font-bold select-none uppercase text-[9px] px-1.5 py-0.5 rounded border " + (
+                              log.level === "QUERY" 
+                                ? "bg-sky-500/10 text-sky-400 border-sky-500/20" 
+                                : log.level === "SUCCESS"
+                                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                                  : log.level === "WARN"
+                                    ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                                    : "bg-slate-500/15 text-slate-400 border-slate-800"
+                            )}>
+                              {log.level}
+                            </span>
+                            <span className={"font-sans tracking-wide " + (log.level === "QUERY" ? "text-sky-300 font-mono" : "text-slate-300")}>
+                              {log.message}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="h-full flex flex-col items-center justify-center text-slate-600 text-xs italic">
+                          <Database className="h-6 w-6 text-slate-800 mb-1.5 animate-bounce" />
+                          <span>Waiting for live database transactions...</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
               </div>
             )}
 
@@ -888,6 +978,52 @@ In compliance with MIGAS Regulation No. 11/2018, Section 9.4, John Doe, Rig Supe
                     </div>
                   </div>
                 </div>
+
+                {/* Dev Database SQL Transaction Logs Stream */}
+                {devMode && (
+                  <div className="bg-slate-900 border border-indigo-950 rounded-3xl p-5 space-y-3.5 shadow-lg shadow-indigo-950/5">
+                    <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-indigo-500 animate-pulse"></span>
+                        <h3 className="font-bold text-white text-sm">Dev DB - Live SQL Transaction Stream</h3>
+                      </div>
+                      <button
+                        onClick={clearDbLogs}
+                        className="text-[10px] bg-slate-950 hover:bg-slate-800 text-slate-400 px-2.5 py-1 rounded font-mono border border-slate-850 hover:text-white transition-colors"
+                      >
+                        CLEAR TRANSACTION BUFFER
+                      </button>
+                    </div>
+                    <div className="bg-slate-950 rounded-2xl border border-slate-850 p-4 h-48 overflow-y-auto font-mono text-[10.5px] leading-relaxed flex flex-col-reverse divide-y divide-slate-900/50">
+                      {dbLogs.length > 0 ? (
+                        dbLogs.map((log, idx) => (
+                          <div key={idx} className="py-2 flex items-start gap-4">
+                            <span className="text-slate-500 shrink-0 select-none">[{log.timestamp}]</span>
+                            <span className={"shrink-0 font-bold select-none uppercase text-[9px] px-1.5 py-0.5 rounded border " + (
+                              log.level === "QUERY" 
+                                ? "bg-sky-500/10 text-sky-400 border-sky-500/20" 
+                                : log.level === "SUCCESS"
+                                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                                  : log.level === "WARN"
+                                    ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                                    : "bg-slate-500/15 text-slate-400 border-slate-800"
+                            )}>
+                              {log.level}
+                            </span>
+                            <span className={"font-sans tracking-wide " + (log.level === "QUERY" ? "text-sky-300 font-mono" : "text-slate-300")}>
+                              {log.message}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="h-full flex flex-col items-center justify-center text-slate-600 text-xs italic">
+                          <Database className="h-6 w-6 text-slate-800 mb-1.5 animate-bounce" />
+                          <span>Waiting for live database transactions...</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
 
               </div>
             )}
@@ -1536,6 +1672,52 @@ This violates MIGAS pipeline ROW safety tolerances (25m safety clearance zone mi
                     </div>
                   </div>
                 </div>
+
+                {/* Dev Database SQL Transaction Logs Stream */}
+                {devMode && (
+                  <div className="bg-slate-900 border border-indigo-950 rounded-3xl p-5 space-y-3.5 shadow-lg shadow-indigo-950/5">
+                    <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-indigo-500 animate-pulse"></span>
+                        <h3 className="font-bold text-white text-sm">Dev DB - Live SQL Transaction Stream</h3>
+                      </div>
+                      <button
+                        onClick={clearDbLogs}
+                        className="text-[10px] bg-slate-950 hover:bg-slate-800 text-slate-400 px-2.5 py-1 rounded font-mono border border-slate-850 hover:text-white transition-colors"
+                      >
+                        CLEAR TRANSACTION BUFFER
+                      </button>
+                    </div>
+                    <div className="bg-slate-950 rounded-2xl border border-slate-850 p-4 h-48 overflow-y-auto font-mono text-[10.5px] leading-relaxed flex flex-col-reverse divide-y divide-slate-900/50">
+                      {dbLogs.length > 0 ? (
+                        dbLogs.map((log, idx) => (
+                          <div key={idx} className="py-2 flex items-start gap-4">
+                            <span className="text-slate-500 shrink-0 select-none">[{log.timestamp}]</span>
+                            <span className={"shrink-0 font-bold select-none uppercase text-[9px] px-1.5 py-0.5 rounded border " + (
+                              log.level === "QUERY" 
+                                ? "bg-sky-500/10 text-sky-400 border-sky-500/20" 
+                                : log.level === "SUCCESS"
+                                  ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20"
+                                  : log.level === "WARN"
+                                    ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                                    : "bg-slate-500/15 text-slate-400 border-slate-800"
+                            )}>
+                              {log.level}
+                            </span>
+                            <span className={"font-sans tracking-wide " + (log.level === "QUERY" ? "text-sky-300 font-mono" : "text-slate-300")}>
+                              {log.message}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="h-full flex flex-col items-center justify-center text-slate-600 text-xs italic">
+                          <Database className="h-6 w-6 text-slate-800 mb-1.5 animate-bounce" />
+                          <span>Waiting for live database transactions...</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
 
               </div>
             )}
